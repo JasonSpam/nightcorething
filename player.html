@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Nightcore source</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #9d94c7; font: 13px system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  #wrap { flex: 1; position: relative; }
+  #wrap iframe, #wrap > div { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  #note { padding: 6px 10px; background: #181330; }
+</style>
+</head>
+<body>
+<div id="wrap"><div id="yt"></div></div>
+<div id="note">Keep this window open. Go back to the main page to control speed and pitch.</div>
+<script>
+(function () {
+  'use strict';
+  var q = new URLSearchParams(location.hash.slice(1));
+  var id = q.get('v') || '';
+  var note = document.getElementById('note');
+  var host = null;
+  try { if (window.opener && window.opener.ncPopupReady) host = window.opener; } catch (e) {}
+  if (!/^[\w-]{11}$/.test(id) || !host) { note.textContent = 'Open this window from the main page.'; return; }
+  var rate = Math.min(2, Math.max(0.25, parseFloat(q.get('r')) || 1));
+  var tell = function (fn, arg) { try { if (window.opener && window.opener[fn]) window.opener[fn](arg); } catch (e) {} };
+  window.onYouTubeIframeAPIReady = function () {
+    var player = new YT.Player('yt', {
+      videoId: id, host: 'https://www.youtube-nocookie.com',
+      playerVars: { autoplay: 1, playsinline: 1, start: parseInt(q.get('t'), 10) || 0, rel: 0 },
+      events: {
+        onReady: function () { player.setPlaybackRate(rate); player.playVideo(); tell('ncPopupReady', player); },
+        onPlaybackRateChange: function (e) { tell('ncPopupRate', e.data); },
+        onError: function (e) { tell('ncPopupError', e.data); }
+      }
+    });
+  };
+  var s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  s.onerror = function () { note.textContent = 'YouTube could not be reached.'; };
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>
